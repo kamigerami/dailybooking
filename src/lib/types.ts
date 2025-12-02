@@ -14,14 +14,5 @@ export interface TimeSlot {
 }
 
 export const INITIAL_COMPANY_NAMES = [
-  "Acme Corp",
-  "Globex",
-  "Soylent Corp",
-  "Initech",
-  "Umbrella Corp",
-  "Stark Ind",
-  "Wayne Ent",
-  "Cyberdyne",
-  "Massive Dynamic",
-  "Hooli",
+  "Code Labs",
 ];

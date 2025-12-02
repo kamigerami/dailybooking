@@ -4,7 +4,9 @@ import * as React from "react";
 import { format, addMinutes } from "date-fns";
 import { useBookingStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { getCompanyColor } from "@/lib/companyColors";
 import { BookingModal } from "./BookingModal";
+import { CompanyLegend } from "./CompanyLegend";
 import { Button } from "@/components/ui/button";
 import { CalendarClock, Info } from "lucide-react";
 
@@ -112,6 +114,7 @@ export function BookingTimeline() {
 
     return (
         <div className="flex-1 overflow-y-auto p-4 space-y-2 pb-20">
+            <CompanyLegend />
             <div className="flex items-center justify-between mb-4 sticky top-0 z-10 bg-background/95 backdrop-blur py-2">
                 <div className="flex items-center text-sm text-muted-foreground">
                     <Info className="w-4 h-4 mr-2" />
@@ -131,17 +134,38 @@ export function BookingTimeline() {
                 </Button>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-0">
                 {TIME_SLOTS.map((time, index) => {
                     const booked = isSlotBooked(dateStr, time);
                     const booking = bookings.find(
                         (b) => b.date === dateStr && b.startTime === time
                     );
 
+                    // For continuation slots, find the booking that covers this time
+                    const coveringBooking = booking || bookings.find(
+                        (b) => b.date === dateStr && time >= b.startTime && time < b.endTime
+                    );
+
                     const isContinuation = !booking && booked;
                     const selected = isSelected(time);
 
-                    // Visual connection logic
+                    // Get company color for booked slots (including continuations)
+                    const companyColor = coveringBooking ? getCompanyColor(coveringBooking.companyName) : null;
+
+                    // Check if this is the first or last slot of a booking block
+                    const isBookingStart = booking !== undefined;
+                    const nextTime = TIME_SLOTS[index + 1];
+                    const prevTime = TIME_SLOTS[index - 1];
+
+                    const isNextBooked = nextTime && coveringBooking && isSlotBooked(dateStr, nextTime) &&
+                        bookings.some(b => b.date === dateStr && nextTime >= b.startTime && nextTime < b.endTime && b.id === coveringBooking.id);
+                    const isPrevBooked = prevTime && coveringBooking && isSlotBooked(dateStr, prevTime) &&
+                        bookings.some(b => b.date === dateStr && prevTime >= b.startTime && prevTime < b.endTime && b.id === coveringBooking.id);
+
+                    const isBookingEnd = booked && !isNextBooked;
+                    const isBookingMiddle = booked && isPrevBooked && isNextBooked;
+
+                    // Visual connection logic for selection
                     const isRangeStart = selectionStart === time;
                     const isRangeEnd = selectionEnd === time;
                     const isRangeMiddle = selected && !isRangeStart && !isRangeEnd;
@@ -153,25 +177,36 @@ export function BookingTimeline() {
                             className={cn(
                                 "flex items-center px-4 py-3 transition-all duration-200 relative",
                                 // Base styles
-                                booked ? "cursor-not-allowed opacity-60" : "cursor-pointer",
-                                // Selection styles
-                                selected ? "bg-primary/10" : "hover:bg-accent/50",
-                                // Rounded corners for range ends
+                                booked ? "cursor-not-allowed" : "cursor-pointer",
+                                // Booked slot styles with company colors
+                                booked && companyColor && `${companyColor.bg} border-x-2 ${companyColor.border}`,
+                                // Top border only for booking start
+                                isBookingStart && "border-t-2",
+                                // Bottom border only for booking end
+                                isBookingEnd && "border-b-2",
+                                // Rounded corners for booking blocks
+                                isBookingStart && !isPrevBooked && "rounded-t-xl",
+                                isBookingEnd && "rounded-b-xl",
+                                // Selection styles (only for non-booked slots)
+                                !booked && selected && "bg-primary/10",
+                                !booked && !selected && "hover:bg-accent/50",
+                                // Rounded corners for selection range
                                 isRangeStart && "rounded-t-xl",
                                 isRangeEnd && "rounded-b-xl",
                                 (!selectionEnd && isRangeStart) && "rounded-xl",
-                                // Borders
-                                selected ? "border-primary/20" : "border-transparent",
-                                "border-x",
-                                isRangeStart && "border-t",
-                                isRangeEnd && "border-b",
+                                // Borders for selection
+                                !booked && selected ? "border-primary/20" : "",
+                                !booked && "border-x",
+                                !booked && isRangeStart && "border-t",
+                                !booked && isRangeEnd && "border-b",
                                 (!selectionEnd && isRangeStart) && "border",
-                                !selected && "rounded-lg border my-1"
+                                !selected && !booked && "rounded-lg border my-1"
                             )}
                         >
                             <div className={cn(
                                 "w-16 text-sm font-medium transition-colors",
-                                selected ? "text-primary" : "text-muted-foreground"
+                                selected && !booked ? "text-primary" : "text-muted-foreground",
+                                booking && companyColor && companyColor.text
                             )}>
                                 {time}
                             </div>
@@ -183,19 +218,29 @@ export function BookingTimeline() {
 
                             <div className={cn(
                                 "flex-1 pl-4 border-l transition-colors",
-                                selected ? "border-primary" : "border-border"
+                                selected && !booked ? "border-primary" : "border-border",
+                                booking && companyColor && companyColor.border
                             )}>
                                 {booking ? (
                                     <div className="flex flex-col">
-                                        <span className="font-semibold text-foreground">
+                                        <span className={cn(
+                                            "font-semibold",
+                                            companyColor && companyColor.text
+                                        )}>
                                             {booking.companyName}
                                         </span>
-                                        <span className="text-xs text-muted-foreground">
+                                        <span className={cn(
+                                            "text-xs",
+                                            companyColor ? companyColor.text : "text-muted-foreground"
+                                        )}>
                                             {booking.startTime} - {booking.endTime}
                                         </span>
                                     </div>
                                 ) : isContinuation ? (
-                                    <span className="text-xs text-muted-foreground">Reserved</span>
+                                    <span className={cn(
+                                        "text-xs font-medium",
+                                        companyColor && companyColor.text
+                                    )}>Reserved</span>
                                 ) : selected ? (
                                     <span className="font-medium text-primary">
                                         {isRangeStart ? "Start" : isRangeEnd ? "End" : "Selected"}

@@ -8,7 +8,7 @@ import { getCompanyColor } from "@/lib/companyColors";
 import { BookingModal } from "./BookingModal";
 import { CompanyLegend } from "./CompanyLegend";
 import { Button } from "@/components/ui/button";
-import { CalendarClock, Info } from "lucide-react";
+import { CalendarClock, Info, CheckCircle } from "lucide-react";
 
 // Generate 30-minute intervals from 08:00 to 18:00
 const TIME_SLOTS = Array.from({ length: 20 }, (_, i) => {
@@ -18,7 +18,7 @@ const TIME_SLOTS = Array.from({ length: 20 }, (_, i) => {
 });
 
 export function BookingTimeline() {
-    const { selectedDate, bookings, addBooking, isSlotBooked } = useBookingStore();
+    const { selectedDate, bookings, addBooking, removeBooking, checkInBooking, isSlotBooked, fetchBookings, loading, error } = useBookingStore();
     const [selectionStart, setSelectionStart] = React.useState<string | null>(null);
     const [selectionEnd, setSelectionEnd] = React.useState<string | null>(null);
     const [isModalOpen, setIsModalOpen] = React.useState(false);
@@ -26,7 +26,12 @@ export function BookingTimeline() {
 
     React.useEffect(() => {
         setIsMounted(true);
-    }, []);
+        fetchBookings();
+
+        // Poll for updates every 10 seconds
+        const interval = setInterval(fetchBookings, 10000);
+        return () => clearInterval(interval);
+    }, [fetchBookings]);
 
     if (!isMounted) {
         return null;
@@ -217,18 +222,23 @@ export function BookingTimeline() {
                             )}
 
                             <div className={cn(
-                                "flex-1 pl-4 border-l transition-colors",
+                                "flex-1 pl-4 border-l transition-colors flex justify-between items-center",
                                 selected && !booked ? "border-primary" : "border-border",
                                 booking && companyColor && companyColor.border
                             )}>
                                 {booking ? (
                                     <div className="flex flex-col">
-                                        <span className={cn(
-                                            "font-semibold",
-                                            companyColor && companyColor.text
-                                        )}>
-                                            {booking.companyName}
-                                        </span>
+                                        <div className="flex items-center gap-2">
+                                            <span className={cn(
+                                                "font-semibold",
+                                                companyColor && companyColor.text
+                                            )}>
+                                                {booking.companyName}
+                                            </span>
+                                            {booking.checkedInAt && (
+                                                <CheckCircle className={cn("w-4 h-4", companyColor?.text)} />
+                                            )}
+                                        </div>
                                         <span className={cn(
                                             "text-xs",
                                             companyColor ? companyColor.text : "text-muted-foreground"
@@ -237,10 +247,15 @@ export function BookingTimeline() {
                                         </span>
                                     </div>
                                 ) : isContinuation ? (
-                                    <span className={cn(
-                                        "text-xs font-medium",
-                                        companyColor && companyColor.text
-                                    )}>Reserved</span>
+                                    <div className="flex justify-between items-center w-full">
+                                        <span className={cn(
+                                            "text-xs font-medium",
+                                            companyColor && companyColor.text
+                                        )}>Reserved</span>
+
+                                        {/* Actions for the booking (rendered in continuation slots for better visibility if needed, 
+                                            but usually actions should be on the main block. Let's put them on the main block instead.) */}
+                                    </div>
                                 ) : selected ? (
                                     <span className="font-medium text-primary">
                                         {isRangeStart ? "Start" : isRangeEnd ? "End" : "Selected"}
@@ -250,6 +265,53 @@ export function BookingTimeline() {
                                         Available
                                     </span>
                                 )}
+
+                                {/* Action Buttons */}
+                                {booking && (() => {
+                                    const now = new Date();
+                                    const [startHour, startMinute] = booking.startTime.split(':').map(Number);
+                                    const bookingStart = new Date(selectedDate);
+                                    bookingStart.setHours(startHour, startMinute, 0, 0);
+
+                                    const checkInStart = addMinutes(bookingStart, -10);
+                                    const checkInEnd = addMinutes(bookingStart, 15);
+
+                                    const isCheckInWindow = now >= checkInStart && now <= checkInEnd;
+                                    const isAbandoned = now > checkInEnd && !booking.checkedInAt;
+
+                                    if (!booking.checkedInAt && isCheckInWindow) {
+                                        return (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                className="h-7 text-xs bg-background/50 hover:bg-background/80"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    checkInBooking(booking.id);
+                                                }}
+                                            >
+                                                Check In
+                                            </Button>
+                                        );
+                                    }
+
+                                    if (isAbandoned) {
+                                        return (
+                                            <Button
+                                                size="sm"
+                                                variant="destructive"
+                                                className="h-7 text-xs"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    removeBooking(booking.id);
+                                                }}
+                                            >
+                                                Claim
+                                            </Button>
+                                        );
+                                    }
+                                    return null;
+                                })()}
                             </div>
                         </div>
                     );

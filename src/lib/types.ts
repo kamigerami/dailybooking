@@ -5,6 +5,7 @@ export interface Booking {
   startTime: string; // HH:mm
   endTime: string; // HH:mm
   companyName: string;
+  checkedInAt?: string; // ISO timestamp
 }
 
 export interface TimeSlot {

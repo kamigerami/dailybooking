@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Monitor } from "lucide-react";
 import { format, addDays, subDays, isToday } from "date-fns";
 import { useBookingStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
@@ -108,6 +108,16 @@ export function DateNavigator() {
                     </span>
                 )}
             </div>
+
+            <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.location.href = '/kiosk'}
+                className="gap-2"
+            >
+                <Monitor className="w-4 h-4" />
+                Kiosk Mode
+            </Button>
 
             <Button variant="ghost" size="icon" onClick={handleNextDay}>
                 <ChevronRight className="h-6 w-6" />

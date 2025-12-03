@@ -17,13 +17,21 @@ import {
 } from "@/components/ui/drawer";
 
 export function AdminPanel() {
-    const { companies, addCompany, removeCompany } = useBookingStore();
+    const { companies, addCompany, removeCompany, fetchCompanies } = useBookingStore();
     const [newCompany, setNewCompany] = React.useState("");
 
-    const handleAdd = () => {
+    React.useEffect(() => {
+        fetchCompanies();
+    }, [fetchCompanies]);
+
+    const handleAdd = async () => {
         if (newCompany.trim()) {
-            addCompany(newCompany.trim());
-            setNewCompany("");
+            try {
+                await addCompany(newCompany.trim());
+                setNewCompany("");
+            } catch (error) {
+                console.error('Failed to add company:', error);
+            }
         }
     };
 

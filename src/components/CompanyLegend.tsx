@@ -3,10 +3,11 @@
 import { useBookingStore } from "@/lib/store";
 import { getAllCompanyColors } from "@/lib/companyColors";
 import { cn } from "@/lib/utils";
+import { format } from "date-fns";
 
 export function CompanyLegend() {
     const { companies, bookings, selectedDate } = useBookingStore();
-    const { format } = require("date-fns");
+
 
     // Get companies that have bookings on the selected date
     const dateStr = format(selectedDate, "yyyy-MM-dd");

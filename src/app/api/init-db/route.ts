@@ -22,6 +22,7 @@ export async function GET() {
         date DATE NOT NULL,
         start_time TIME NOT NULL,
         end_time TIME NOT NULL,
+        checked_in_at TIMESTAMP,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT unique_booking UNIQUE (room_id, date, start_time)
       )

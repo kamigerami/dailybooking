@@ -8,6 +8,7 @@ import { getCompanyColor } from "@/lib/companyColors";
 import { BookingModal } from "./BookingModal";
 import { CompanyLegend } from "./CompanyLegend";
 import { Button } from "@/components/ui/button";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { CalendarClock, Info, CheckCircle } from "lucide-react";
 
 // Generate 30-minute intervals from 08:00 to 18:00
@@ -279,22 +280,6 @@ export function BookingTimeline() {
                                     const isCheckInWindow = now >= checkInStart && now <= checkInEnd;
                                     const isAbandoned = now > checkInEnd && !booking.checkedInAt;
 
-                                    if (!booking.checkedInAt && isCheckInWindow) {
-                                        return (
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                className="h-7 text-xs bg-background/50 hover:bg-background/80"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    checkInBooking(booking.id);
-                                                }}
-                                            >
-                                                Check In
-                                            </Button>
-                                        );
-                                    }
-
                                     if (isAbandoned) {
                                         return (
                                             <Button
@@ -310,7 +295,43 @@ export function BookingTimeline() {
                                             </Button>
                                         );
                                     }
-                                    return null;
+
+                                    return (
+                                        <div className="flex gap-2">
+                                            {!booking.checkedInAt && isCheckInWindow && (
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-7 text-xs bg-background/50 hover:bg-background/80"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        checkInBooking(booking.id);
+                                                    }}
+                                                >
+                                                    Check In
+                                                </Button>
+                                            )}
+                                            <ConfirmationDialog
+                                                title="Cancel Booking"
+                                                description="Are you sure you want to cancel this booking? This action cannot be undone."
+                                                onConfirm={() => removeBooking(booking.id)}
+                                                confirmText="Cancel Booking"
+                                                cancelText="Keep"
+                                                destructive={true}
+                                            >
+                                                <Button
+                                                    size="sm"
+                                                    variant="ghost" 
+                                                    className="h-7 text-xs text-muted-foreground hover:text-destructive"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                    }}
+                                                >
+                                                    Cancel
+                                                </Button>
+                                            </ConfirmationDialog>
+                                        </div>
+                                    );
                                 })()}
                             </div>
                         </div>

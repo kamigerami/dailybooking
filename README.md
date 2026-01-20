@@ -43,14 +43,38 @@ A modern, real-time meeting room booking application built with Next.js, featuri
 
 ### Prerequisites
 - Node.js 18+ 
-- PostgreSQL database (Vercel Postgres recommended)
+- PostgreSQL database (local Docker setup or cloud-based)
+
+### Database Setup
+
+#### Option 1: Local PostgreSQL with Docker (Recommended for Development)
+
+1. Start a PostgreSQL container:
+```bash
+docker run --name dailybooking-postgres \
+  -e POSTGRES_DB=dailybooking \
+  -e POSTGRES_USER=dailybooking \
+  -e POSTGRES_PASSWORD=dailybooking123 \
+  -p 5432:5432 \
+  -d postgres:15
+```
+
+2. Your connection string will be:
+```
+postgresql://dailybooking:dailybooking123@localhost:5432/dailybooking
+```
+
+#### Option 2: Cloud PostgreSQL (Vercel Postgres/Neon/Supabase)
+
+1. Create a PostgreSQL database on your preferred cloud provider
+2. Copy the connection string from your provider's dashboard
 
 ### Installation
 
 1. Clone the repository:
 ```bash
 git clone <repository-url>
-cd prime-radiation
+cd dailybooking
 ```
 
 2. Install dependencies:
@@ -61,16 +85,64 @@ npm install
 3. Set up environment variables:
 Create a `.env.local` file with your database credentials:
 ```env
-DATABASE_URL=your_postgres_connection_string
+# Database connection string (replace with your actual connection string)
+DATABASE_URL=postgresql://dailybooking:dailybooking123@localhost:5432/dailybooking
+
+# Optional: For Vercel Postgres
+# DATABASE_URL=postgres://user:password@host:port/database?sslmode=require
 ```
 
-4. Initialize the database:
+4. Start the development server:
 ```bash
-# Visit http://localhost:3000/api/init-db after starting the dev server
 npm run dev
 ```
 
-5. Open [http://localhost:3000](http://localhost:3000) to use the app
+5. Initialize the database:
+Visit [http://localhost:3000/api/init-db](http://localhost:3000/api/init-db) in your browser to create the required tables.
+
+6. Open [http://localhost:3000](http://localhost:3000) to use the app
+
+### Verification
+
+After following the installation steps, you can verify everything is working:
+
+1. **Check the application loads:**
+   - Open [http://localhost:3000](http://localhost:3000) in your browser
+   - You should see the meeting room booking interface
+
+2. **Verify API endpoints:**
+   - [http://localhost:3000/api/companies](http://localhost:3000/api/companies) should return `["Code Labs"]`
+   - [http://localhost:3000/api/bookings](http://localhost:3000/api/bookings) should return `[]` initially
+
+3. **Test database initialization:**
+   - Visit [http://localhost:3000/api/init-db](http://localhost:3000/api/init-db)
+   - You should see `{"success":true,"message":"Database initialized successfully"}`
+
+4. **Test booking creation (optional):**
+   ```bash
+   curl -X POST http://localhost:3000/api/bookings \
+     -H "Content-Type: application/json" \
+     -d '{"roomId":"room1","companyName":"Code Labs","date":"2026-01-20","startTime":"09:00","endTime":"10:00"}'
+   ```
+   - Should return a booking object with ID
+
+### Troubleshooting Database Connection
+
+If you encounter database connection issues:
+
+1. **Verify PostgreSQL is running:**
+```bash
+docker ps | grep postgres
+```
+
+2. **Test connection with psql:**
+```bash
+psql "postgresql://dailybooking:dailybooking123@localhost:5432/dailybooking"
+```
+
+3. **Check your .env.local file** is in the project root and contains the correct DATABASE_URL
+
+4. **Restart the development server** after updating environment variables
 
 ## Usage
 
